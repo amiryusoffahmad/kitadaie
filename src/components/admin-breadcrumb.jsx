@@ -21,10 +21,11 @@ export default function AdminBreadcrumb() {
         let path = '';
 
         // Start with dashboard if we're in admin section
-        if (segments.length > 0 && segments[0] === 'admin-tprog') {
+        if (segments.length > 0 && ['admin-tprog', 'admin-content'].includes(segments[0])) {
+            const root = segments[0];
             items.push({
-                label: 'Dashboard',
-                href: '/admin-tprog',
+                label: root === 'admin-content' ? 'Content Management' : 'Dashboard',
+                href: root === 'admin-content' ? '/admin-content' : '/admin-tprog',
                 isCurrent: segments.length === 1
             });
 
@@ -42,6 +43,9 @@ export default function AdminBreadcrumb() {
                 if (segment === 'class') {
                     label = 'Class Management';
                 }
+                if (segment === 'bulletin') label = 'Bulletin';
+                if (segment === 'articles') label = 'Articles';
+                if (segment === 'library') label = 'Resources';
 
                 // Skip dynamic segments with [id] format
                 if (segment.startsWith('[') && segment.endsWith(']')) {
@@ -53,7 +57,7 @@ export default function AdminBreadcrumb() {
 
                 items.push({
                     label,
-                    href: isCurrent ? undefined : `/admin-tprog${path}`,
+                    href: isCurrent ? undefined : `/${root}${path}`,
                     isCurrent
                 });
             }
@@ -91,4 +95,4 @@ export default function AdminBreadcrumb() {
             </BreadcrumbList>
         </Breadcrumb>
     );
-} 
+}

@@ -57,17 +57,21 @@ const data = {
   ],
   navMain: [
     {
-      title: "Resources",
-      url: "/admin-resources",
+      title: "Content Management",
+      url: "/admin-content",
       icon: FileText,
       items: [
         {
-          title: "All Resources",
-          url: "/admin-resources",
+          title: "Bulletin",
+          url: "/admin-content/bulletin",
         },
         {
-          title: "Categories",
-          url: "/admin-resources/categories",
+          title: "Articles",
+          url: "/admin-content/articles",
+        },
+        {
+          title: "Resources",
+          url: "/admin-content/library",
         },
       ],
     },

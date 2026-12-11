@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@/components/ui/button'
@@ -113,10 +114,15 @@ export default function AdminResourcesPage() {
                 title="Resources Management"
                 description="Upload and manage PDF resources for users"
                 action={
-                    <Button onClick={() => setUploadDialogOpen(true)}>
-                        <Plus className='h-4 w-4 mr-2' />
-                        Upload Resource
-                    </Button>
+                    <div className='flex flex-wrap gap-2'>
+                        <Button asChild variant='outline'>
+                            <Link href='/admin-resources/categories'>Manage Categories</Link>
+                        </Button>
+                        <Button onClick={() => setUploadDialogOpen(true)}>
+                            <Plus className='h-4 w-4 mr-2' />
+                            Upload Resource
+                        </Button>
+                    </div>
                 }
             />
 
