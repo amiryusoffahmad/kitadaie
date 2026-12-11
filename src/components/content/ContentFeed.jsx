@@ -7,6 +7,7 @@ import { ArrowLeft, ArrowRight, FileText, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const uploadUrl = process.env.NEXT_PUBLIC_UPLOAD_API_URL || 'http://localhost:4000'
 const config = {
@@ -33,9 +34,9 @@ function PageHeader({ page, isLanding }) {
 }
 
 function Cover({ item, type }) {
+  if (type === 'library') return <div className="flex h-full w-full items-center justify-center bg-[#e7e8f3] px-4 text-center text-[#30345f]"><span className="line-clamp-6 text-sm font-semibold leading-5">{item.title}</span></div>
   const image = mediaUrl(item.cover_image_path)
   if (image) return <img src={image} alt="" className="h-full w-full object-cover" />
-  if (type === 'library' && item.file_path) return <div className="relative h-full w-full overflow-hidden bg-white"><iframe src={mediaUrl(item.file_path) + '#page=1&view=FitH'} title={'Preview of ' + item.title} className="pointer-events-none h-full w-full border-0" /><span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded bg-white/90 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#30345f] shadow-sm">Preview</span></div>
   return <div className="flex h-full w-full flex-col items-center justify-center gap-2 bg-[#e7e8f3] text-[#30345f]" aria-hidden="true"><FileText className="size-8" /><span className="text-[10px] font-semibold uppercase tracking-[0.14em]">{type === 'library' ? 'Preview' : 'Content'}</span></div>
 }
 
@@ -48,7 +49,7 @@ function ArticleCard({ item }) {
 }
 
 function LibraryCard({ item }) {
-  return <Link href={'/library/' + item.id} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f]"><div className="space-y-3"><div className="aspect-3/4 overflow-hidden rounded-lg bg-[#e7e8f3] shadow-[5px_5px_0_#c9cbe0] transition-transform group-hover:-translate-y-1"><Cover item={item} type="library" /></div><div><h3 className="line-clamp-2 text-sm font-semibold leading-5 text-slate-900 group-hover:text-[#30345f]">{item.title}</h3><p className="mt-1 text-xs text-slate-500">{item.category_name || 'Resource'}</p></div></div></Link>
+  return <Link href={'/library/' + item.id} className="group block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f]"><div className="space-y-3"><div className="aspect-[3/4] overflow-hidden rounded-lg bg-[#e7e8f3] shadow-[5px_5px_0_#c9cbe0] transition-transform group-hover:-translate-y-1"><Cover item={item} type="library" /></div><p className="mt-1 text-xs text-slate-500">{item.category_name || 'Resource'}</p></div></Link>
 }
 
 function ContentItem({ item, type }) { return type === 'bulletin' ? <BulletinCard item={item} /> : type === 'library' ? <LibraryCard item={item} /> : <ArticleCard item={item} /> }
@@ -56,17 +57,38 @@ function ContentItem({ item, type }) { return type === 'bulletin' ? <BulletinCar
 function LatestSlider({ section, items }) {
   const sliderRef = useRef(null)
   const [activeIndex, setActiveIndex] = useState(0)
-  const cardWidth = section.type === 'library' ? 150 : section.type === 'article' ? 280 : 410
-  useEffect(() => { const slider = sliderRef.current; if (!slider) return undefined; const update = () => setActiveIndex(Math.min(items.length - 1, Math.round(slider.scrollLeft / cardWidth))); slider.addEventListener('scroll', update, { passive: true }); return () => slider.removeEventListener('scroll', update) }, [cardWidth, items.length])
-  return <div><div ref={sliderRef} style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-2 [&::-webkit-scrollbar]:hidden">{items.map((item) => <div key={item.id} className={'shrink-0 snap-start ' + (section.type === 'library' ? 'w-33.75' : section.type === 'article' ? 'w-65' : 'w-[min(390px,calc(100vw-3rem))]')}><ContentItem item={item} type={section.type} /></div>)}</div>{items.length > 1 && <div className="flex justify-center gap-2 pt-1" aria-label={section.title + ' carousel position'}>{items.map((item, index) => <button key={item.id} type="button" onClick={() => { setActiveIndex(index); sliderRef.current?.scrollTo({ left: index * cardWidth, behavior: 'smooth' }) }} className={'size-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f] ' + (index === activeIndex ? 'bg-[#30345f]' : 'bg-slate-300 hover:bg-slate-400')} aria-label={'Show ' + section.title.toLowerCase() + ' ' + (index + 1)} aria-current={index === activeIndex ? 'true' : undefined} />)}</div>}</div>
+
+  useEffect(() => {
+    const slider = sliderRef.current
+    if (!slider) return undefined
+    const update = () => {
+      const cards = Array.from(slider.children)
+      if (!cards.length) return
+      const nextIndex = cards.reduce((closest, card, index) => Math.abs(card.offsetLeft - slider.scrollLeft) < Math.abs(cards[closest].offsetLeft - slider.scrollLeft) ? index : closest, 0)
+      setActiveIndex(nextIndex)
+    }
+    slider.addEventListener('scroll', update, { passive: true })
+    return () => slider.removeEventListener('scroll', update)
+  }, [items.length])
+
+  function showItem(index) {
+    const slider = sliderRef.current
+    const card = slider?.children[index]
+    if (!slider || !card) return
+    setActiveIndex(index)
+    slider.scrollTo({ left: card.offsetLeft, behavior: 'smooth' })
+  }
+
+  return <div><div ref={sliderRef} style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }} className="flex snap-x snap-mandatory gap-4 overflow-x-auto pb-3 pr-2 [&::-webkit-scrollbar]:hidden">{items.map((item) => <div key={item.id} className={'shrink-0 snap-start ' + (section.type === 'library' ? 'w-33.75' : section.type === 'article' ? 'w-65' : 'w-[min(390px,calc(100vw-3rem))]')}><ContentItem item={item} type={section.type} /></div>)}</div>{items.length > 1 && <div className="flex justify-center gap-2 pt-1" aria-label={section.title + ' carousel position'}>{items.map((item, index) => <button key={item.id} type="button" onClick={() => showItem(index)} className={'size-2.5 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f] ' + (index === activeIndex ? 'bg-[#30345f]' : 'bg-slate-300 hover:bg-slate-400')} aria-label={'Show ' + section.title.toLowerCase() + ' ' + (index + 1)} aria-current={index === activeIndex ? 'true' : undefined} />)}</div>}</div>
 }
 
 function Section({ section, items, isLanding }) {
-  return <section className="space-y-4" aria-labelledby={section.type + '-heading'}>{isLanding && <div className="flex items-center justify-between gap-4"><h2 id={section.type + '-heading'} className="text-xl font-bold text-slate-950">{section.title}</h2><Link href={section.href} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#30345f] hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f]">See More<ArrowRight className="size-4" aria-hidden="true" /></Link></div>}{items.length ? isLanding ? <LatestSlider section={section} items={items} /> : <div className={section.type === 'bulletin' ? 'space-y-3' : section.type === 'library' ? 'grid grid-cols-3 gap-x-4 gap-y-6' : 'grid gap-3 sm:grid-cols-3'}>{items.map((item) => <ContentItem key={item.id} item={item} type={section.type} />)}</div> : <Card className="border-dashed bg-white"><CardContent className="py-8 text-center text-sm text-slate-500">No published {section.title.toLowerCase()} yet.</CardContent></Card>}</section>
+  const cardLayout = section.type === 'bulletin' ? 'space-y-3' : section.type === 'library' ? 'grid grid-cols-3 gap-x-4 gap-y-6' : 'grid gap-3 sm:grid-cols-3'
+  return <section className="space-y-4" aria-labelledby={section.type + '-heading'}>{isLanding && <div className="flex items-center justify-between gap-4"><h2 id={section.type + '-heading'} className="text-xl font-bold text-slate-950">{section.title}</h2><Link href={section.href} className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-sm font-semibold text-[#30345f] hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#30345f]">See More<ArrowRight className="size-4" aria-hidden="true" /></Link></div>}{items.length ? isLanding ? <LatestSlider section={section} items={items} /> : <div className={cardLayout}>{items.map((item) => <ContentItem key={item.id} item={item} type={section.type} />)}</div> : <Card className="border-dashed bg-white"><CardContent className="py-8 text-center text-sm text-slate-500">No published {section.title.toLowerCase()} yet.</CardContent></Card>}</section>
 }
 
 function CategoryFilter({ categories, value, onChange }) {
-  return <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1" aria-label="Filter resources by category"><Button type="button" size="sm" variant={value === 'all' ? 'default' : 'outline'} onClick={() => onChange('all')} className="shrink-0">All resources</Button>{categories.map((item) => <Button key={item.id} type="button" size="sm" variant={value === String(item.id) ? 'default' : 'outline'} onClick={() => onChange(String(item.id))} className="shrink-0">{item.name}</Button>)}</div>
+  return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label="Filter resources by category" className="h-11 w-full rounded-xl border-slate-200 bg-white px-4 shadow-sm"><SelectValue placeholder="Filter by category" /></SelectTrigger><SelectContent><SelectItem value="all">All resources</SelectItem>{categories.map((item) => <SelectItem key={item.id} value={String(item.id)}>{item.name}</SelectItem>)}</SelectContent></Select>
 }
 
 export default function ContentFeed({ type, landing }) {
